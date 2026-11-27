@@ -5080,6 +5080,31 @@ $(document).ready(function () {
         });
     });
 
+    $('.onboardEffects').on('change', function () {
+        const pf = {};
+        pf["deviceId"] = $("#deviceId").val();
+        pf["enabled"] = $(this).val() === "1";
+        const json = JSON.stringify(pf, null, 2);
+
+        $.ajax({
+            url: '/api/color/onboardEffects',
+            type: 'POST',
+            data: json,
+            cache: false,
+            success: function(response) {
+                try {
+                    if (response.status === 1) {
+                        toast.success(response.message);
+                    } else {
+                        toast.warning(response.message);
+                    }
+                } catch (err) {
+                    toast.warning(response.message);
+                }
+            }
+        });
+    });
+
     $('.saveHardwareLighting').on('click', function () {
         const pf = {};
         pf["deviceId"] = $("#deviceId").val();

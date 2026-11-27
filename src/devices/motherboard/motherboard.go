@@ -50,6 +50,7 @@ type DeviceProfile struct {
 	RGBProfile       string
 	RGBLabel         string
 	RGBOverride      map[int]map[int]RGBOverride
+	OnboardEffects   *bool // nil in older profiles; resolved to auraDefaultOnboardEffects at init
 }
 
 type TemperatureProbe struct {
@@ -124,6 +125,7 @@ type Device struct {
 	RGBModes          []string
 	activeRgb         *rgb.ActiveRGB
 	auraDevLock       sync.Mutex
+	auraHwEffect      bool // Aura chip is running one of its own effects (not Direct)
 }
 
 // Init will initialize a new device
@@ -711,6 +713,8 @@ func (d *Device) saveDeviceProfile() {
 		deviceProfile.RGBProfile = "static"
 		deviceProfile.RGBLabel = "Motherboard"
 		deviceProfile.RGBOverride = defaultRgbOverride()
+		onboard := auraDefaultOnboardEffects
+		deviceProfile.OnboardEffects = &onboard
 	} else {
 		deviceProfile.Active = d.DeviceProfile.Active
 		deviceProfile.MultiProfile = d.DeviceProfile.MultiProfile
@@ -725,6 +729,7 @@ func (d *Device) saveDeviceProfile() {
 		deviceProfile.BrightnessSlider = d.DeviceProfile.BrightnessSlider
 		deviceProfile.RGBLabel = d.DeviceProfile.RGBLabel
 		deviceProfile.RGBOverride = d.DeviceProfile.RGBOverride
+		deviceProfile.OnboardEffects = d.DeviceProfile.OnboardEffects
 		if d.RgbDevices != nil && d.RgbDevices[0] != nil {
 			deviceProfile.RGBProfile = d.RgbDevices[0].RGB
 		} else {

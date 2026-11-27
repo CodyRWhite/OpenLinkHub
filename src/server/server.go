@@ -1500,6 +1500,17 @@ func setOpenRgbIntegration(w http.ResponseWriter, r *http.Request) {
 	resp.Send(w)
 }
 
+// setOnboardEffects turns a device's onboard (on-chip) RGB effects on or off
+func setOnboardEffects(w http.ResponseWriter, r *http.Request) {
+	request := requests.ProcessSetOnboardEffects(r)
+	resp := &Response{
+		Code:    request.Code,
+		Status:  request.Status,
+		Message: request.Message,
+	}
+	resp.Send(w)
+}
+
 // setRgbCluster saves RGB cluster state
 func setRgbCluster(w http.ResponseWriter, r *http.Request) {
 	request := requests.ProcessSetRgbCluster(r)
@@ -3007,6 +3018,7 @@ func setRoutes() http.Handler {
 	handleFunc(r, "/api/color/getLedData", http.MethodPost, getLedData)
 	handleFunc(r, "/api/color/setLedData", http.MethodPost, setLedData)
 	handleFunc(r, "/api/color/setOpenRgbIntegration", http.MethodPost, setOpenRgbIntegration)
+	handleFunc(r, "/api/color/onboardEffects", http.MethodPost, setOnboardEffects)
 	handleFunc(r, "/api/color/setCluster", http.MethodPost, setRgbCluster)
 	handleFunc(r, "/api/keyboard/liveSync", http.MethodPost, setKeyboardLiveSync)
 	handleFunc(r, "/api/color/hardware", http.MethodPost, setDeviceHardwareColor)

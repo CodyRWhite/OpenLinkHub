@@ -12,6 +12,8 @@ package motherboard
 //     hardware effect mode it silently drops direct (0x40) writes, even though every write is
 //     ACKed at the USB level. Init therefore always asserts Direct mode (0x35, mode 0xFF) on
 //     effect channels 0-2 and commits (0x3F 0x55), which makes it self-healing.
+//   - With onboard effects on, animated profiles run as the chip's own effect instead
+//     (aura_onboard.go); leaving one re-asserts Direct exactly as init does.
 //   - The Gen2 ARGB headers (chassis + CPU) do not respond to this protocol at all.
 //
 // Wire protocol (65-byte HID reports, report ID 0xEC), as used by OpenRGB's AuraUSB driver:
@@ -157,14 +159,14 @@ func (d *Device) initAuraRgb() {
 
 	d.loadRgb()
 
-	// Assert software control and Direct mode on every effect channel, then commit. The chip
-	// remembers its last committed mode across reboots and silently ignores direct writes
-	// while in a hardware effect, so this must run on every init.
-	_, _ = d.auraTransfer(auraCmdControl, []byte{0x53, 0x00, 0x01}, false)
-	for _, channel := range []byte{0x00, 0x01, 0x02} {
-		_, _ = d.auraTransfer(auraCmdSetEffect, []byte{channel, 0x00, 0x00, auraModeDirect}, false)
+	if d.DeviceProfile != nil && d.DeviceProfile.OnboardEffects == nil {
+		enabled := auraDefaultOnboardEffects
+		d.DeviceProfile.OnboardEffects = &enabled // persisted by the saveDeviceProfile call in Init
 	}
-	_, _ = d.auraTransfer(auraCmdCommit, []byte{0x55}, false)
+
+	// Always start in Direct mode (self-healing, see auraSetDirectMode). setDeviceColor
+	// switches to an onboard effect right after, if the selected profile has one.
+	d.auraSetDirectMode()
 
 	d.setDeviceColor()
 
@@ -446,6 +448,15 @@ func (d *Device) ChangeDeviceBrightnessValue(value uint8) uint8 {
 func (d *Device) setDeviceColor() {
 	if d.RgbDevices == nil || d.RgbDevices[0] == nil || d.RgbDevices[0].LedChannels == 0 {
 		return
+	}
+
+	// Onboard effect: the chip animates by itself, written once, no render loop.
+	if d.auraApplyOnboardEffect() {
+		return
+	}
+	// Everything below writes direct colors, which the chip drops while in an effect mode.
+	if d.auraHwEffect {
+		d.auraSetDirectMode()
 	}
 
 	if d.DeviceProfile != nil && d.DeviceProfile.RgbOff {

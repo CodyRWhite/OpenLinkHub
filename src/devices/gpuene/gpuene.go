@@ -94,6 +94,7 @@ type DeviceProfile struct {
 	RGBLabel         string
 	RGBOverride      map[int]map[int]RGBOverride
 	RgbOff           bool
+	OnboardEffects   *bool // nil in older profiles; resolved to defaultOnboardEffects at load
 }
 
 // RgbDevice mirrors the single-zone shape other OpenLinkHub devices expose per
@@ -126,6 +127,7 @@ type Device struct {
 	deviceLock    sync.Mutex
 	Exit          bool
 	instance      *common.Device
+	hwEffect      bool // chip is currently running one of its own effects (regDirect = 0)
 }
 
 var (
@@ -285,11 +287,16 @@ func Init() *common.Device {
 		d.saveDeviceProfile()
 	} else {
 		d.RgbDevices[0].RGB = d.DeviceProfile.RGBProfile
+		if d.DeviceProfile.OnboardEffects == nil {
+			enabled := defaultOnboardEffects
+			d.DeviceProfile.OnboardEffects = &enabled
+			d.saveDeviceProfile()
+		}
 	}
 
-	// Switch the chip into direct-color mode once at startup.
-	_ = d.eneWriteByte(regDirect, 1)
-	_ = d.eneWriteByte(regApply, applyVal)
+	// Switch the chip into direct-color mode once at startup. setDeviceColor switches it
+	// to an onboard effect right after, if the selected profile has one.
+	d.setDirectMode()
 
 	d.setDeviceColor()
 	d.createDevice()
@@ -362,6 +369,7 @@ func itoa(i int) string {
 
 func (d *Device) setDefaults() {
 	brightness := uint8(100)
+	onboard := defaultOnboardEffects
 	d.DeviceProfile = &DeviceProfile{
 		Active:           true,
 		Path:             pwd + "/database/profiles/" + d.Serial + ".json",
@@ -371,6 +379,7 @@ func (d *Device) setDefaults() {
 		BrightnessSlider: &brightness,
 		RGBProfile:       "static",
 		RGBLabel:         "GPU",
+		OnboardEffects:   &onboard,
 		RGBOverride: map[int]map[int]RGBOverride{
 			0: {
 				0: {
@@ -652,6 +661,15 @@ func (d *Device) writeLedColors(buff []byte) {
 func (d *Device) setDeviceColor() {
 	if d.RgbDevices[0].LedChannels == 0 {
 		return
+	}
+
+	// Onboard effect: the chip animates by itself, written once, no render loop.
+	if d.applyOnboardEffect() {
+		return
+	}
+	// Everything below writes direct colors, so make sure the chip is back in direct mode.
+	if d.hwEffect {
+		d.setDirectMode()
 	}
 
 	if d.DeviceProfile != nil && d.DeviceProfile.RgbOff {
