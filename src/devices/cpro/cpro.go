@@ -62,6 +62,7 @@ type DeviceProfile struct {
 	ExternalHubs       map[int]*ExternalHubData
 	Labels             map[int]string
 	RgbOff             bool
+	OnboardEffects     *bool // nil in older profiles = cproDefaultOnboardEffects
 }
 
 type TemperatureProbe struct {
@@ -93,6 +94,7 @@ type Device struct {
 	RailVoltages            map[int]*RailVoltage
 	activeRgb               map[int]*rgb.ActiveRGB
 	lastSpeed               map[int]byte // last duty (%) sent per fan channel, re-sent as the stored speed
+	hwLightingActive        bool         // LED ports are running onboard (hardware) effects, see onboard.go
 	Template                string
 	Brightness              map[int]string
 	HasLCD                  bool
@@ -1797,6 +1799,7 @@ func (d *Device) saveDeviceProfile() {
 			deviceProfile.Path = d.DeviceProfile.Path
 		}
 		deviceProfile.RgbOff = d.DeviceProfile.RgbOff
+		deviceProfile.OnboardEffects = d.DeviceProfile.OnboardEffects
 	}
 
 	// Fix profile paths if folder database/ folder is moved
@@ -2309,6 +2312,16 @@ func (d *Device) setDeviceColor(resetColor bool) {
 	if d.DeviceProfile.RGBCluster {
 		logger.Log(logger.Fields{}).Info("Exiting setDeviceColor() due to RGB Cluster")
 		return
+	}
+
+	// Onboard effects: the controller animates by itself, written once, no render loop.
+	if d.applyOnboardEffects() {
+		return
+	}
+	// Software lighting below: hand the ports back from hardware effects first.
+	if d.hwLightingActive {
+		d.setColorEndpoint()
+		d.hwLightingActive = false
 	}
 
 	// Reset all channels
