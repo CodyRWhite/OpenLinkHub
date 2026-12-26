@@ -181,6 +181,17 @@
                                             </div>
                                         </div>
 
+                                        <!-- Onboard effects: supported animations run on the controller itself, no software loop -->
+                                        <div class="settings-row">
+                                            <span class="settings-label text-ellipsis" title="Run rainbow, color shift, color pulse and flickering on the RGB chip itself instead of animating them in software (much lower CPU use). Other profiles still run in software.">Onboard effects</span>
+                                            <label>
+                                                <select class="form-select system-select compact auto-width onboardEffects" name="onboardEffects">
+                                                    <option value="1" {{ if $root.Device.OnboardEffectsEnabled }}selected{{ end }}>On</option>
+                                                    <option value="0" {{ if not $root.Device.OnboardEffectsEnabled }}selected{{ end }}>Off</option>
+                                                </select>
+                                            </label>
+                                        </div>
+
                                         <!-- RGB Override -->
                                         <div class="settings-row">
                                             <span class="settings-label text-ellipsis">{{ $root.Lang "txtRgbOverride" }}</span>

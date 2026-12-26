@@ -3298,6 +3298,38 @@ func ProcessHardwareChangeColor(r *http.Request) *Payload {
 	return &Payload{Message: language.GetValue("txtUnableToChangeRgbProfile"), Code: http.StatusOK, Status: 0}
 }
 
+// ProcessSetOnboardEffects will process POST request from a client to turn a device's
+// onboard (on-chip) RGB effects on or off
+func ProcessSetOnboardEffects(r *http.Request) *Payload {
+	req := &Payload{}
+	err := json.NewDecoder(r.Body).Decode(&req)
+	if err != nil {
+		logger.Log(map[string]interface{}{"error": err}).Error("Unable to decode JSON")
+		return &Payload{
+			Message: language.GetValue("txtUnableToValidateRequest"),
+			Code:    http.StatusOK,
+			Status:  0,
+		}
+	}
+
+	if len(req.DeviceId) == 0 || !common.AlphanumericRegex.MatchString(req.DeviceId) {
+		return &Payload{Message: language.GetValue("txtNonExistingDevice"), Code: http.StatusOK, Status: 0}
+	}
+
+	if devices.GetDevice(req.DeviceId) == nil {
+		return &Payload{Message: language.GetValue("txtNonExistingDevice"), Code: http.StatusOK, Status: 0}
+	}
+
+	results := devices.CallDeviceMethod(req.DeviceId, "SetOnboardEffects", req.Enabled)
+	if len(results) > 0 && results[0].Uint() == 1 {
+		if req.Enabled {
+			return &Payload{Message: "Onboard effects enabled", Code: http.StatusOK, Status: 1}
+		}
+		return &Payload{Message: "Onboard effects disabled", Code: http.StatusOK, Status: 1}
+	}
+	return &Payload{Message: "Unable to change onboard effects", Code: http.StatusOK, Status: 0}
+}
+
 // ProcessSaveHardwareLighting will process POST request from a client to commit the selected
 // hardware lighting effect to the device, so it shows at power-on before OpenLinkHub starts
 func ProcessSaveHardwareLighting(r *http.Request) *Payload {

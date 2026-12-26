@@ -121,6 +121,17 @@
                                         </label>
                                     </div>
 
+                                    <!-- Onboard effects: supported animations run on the controller itself, no software loop -->
+                                    <div class="settings-row">
+                                        <span class="settings-label text-ellipsis" title="Run the lighting as the controller's own hardware effects instead of animating it in software (lower CPU use). Effects are approximated (same as Save), and every lighting change is stored to the controller.">Onboard effects</span>
+                                        <label>
+                                            <select class="form-select system-select compact auto-width onboardEffects" name="onboardEffects">
+                                                <option value="1" {{ if $device.OnboardEffectsEnabled }}selected{{ end }}>On</option>
+                                                <option value="0" {{ if not $device.OnboardEffectsEnabled }}selected{{ end }}>Off</option>
+                                            </select>
+                                        </label>
+                                    </div>
+
                                     <!-- Save hardware lighting to the controller -->
                                     <div class="settings-row">
                                         <span class="settings-label text-ellipsis" title="Stores the current lighting and fan speeds in the controller, so the fans use them at power-on before OpenLinkHub starts">Controller</span>
